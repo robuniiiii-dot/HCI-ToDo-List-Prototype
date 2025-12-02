@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student To-Do List | HCI Prototype</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /*
+        * ----------------------------------------------------
+        * STEP 2 & 3: Aesthetics & Minimalist Design / HCI Principles
+        * - Clean layout, high contrast, simple fonts
+        * - Consistency in color/icon use
+        * ----------------------------------------------------
+        */
+
+        :root {
+            /* Consistency: Same color system for priorities */
+            --color-high: #E74C3C; /* Red */
+            --color-medium: #F39C12; /* Yellow/Orange */
+            --color-low: #2ECC71; /* Green */
+            --color-primary: #3498DB; /* Blue */
+            --color-background: #ECF0F1; /* Light Gray */
+            --color-text: #2C3E50; /* Dark Blue/Gray */
+        }
+
+        body {
+            font-family: 'Arial', sans-serif; /* Simple fonts */
+            background-color: var(--color-background);
+            color: var(--color-text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px; /* Mobile accessibility needed -> focus on narrow screen */
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        /* ------------------- HEADER & NAVIGATION ------------------- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ECF0F1;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.8em;
+            color: var(--color-primary);
+        }
+
+        .add-task-btn {
+            /* Usability: Large touch-friendly button, Improvement from Step 4 findings */
+            background-color: var(--color-primary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .add-task-btn:hover {
+            background-color: #2980B9;
+            transform: scale(1.05); /* Feedback: Hover effects on buttons */
+        }
+
+        /* ------------------- TASK LIST STYLES ------------------- */
+        .task-list-section {
+            margin-bottom: 25px;
+        }
+
+        .task-list-section h2 {
+            font-size: 1.2em;
+            color: #7F8C8D;
+            border-left: 4px solid var(--color-primary);
+            padding-left: 10px;
+            margin-bottom: 15px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #F8F9F9;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: background-color 0.2s;
+            border-left: 5px solid transparent; /* Placeholder for priority color */
+        }
+
+        .task-item:hover {
+            background-color: #EAECEE;
+        }
+
+        /* Priority Coloring (Consistency, Recognition Over Recall) */
+        .task-item[data-priority="High"] { border-left-color: var(--color-high); }
+        .task-item[data-priority="Medium"] { border-left-color: var(--color-medium); }
+        .task-item[data-priority="Low"] { border-left-color: var(--color-low); }
+
+        .task-content {
+            flex-grow: 1;
+            margin-right: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .task-content strong {
+            font-size: 1.1em;
+            color: var(--color-text);
+        }
+
+        .task-content small {
+            color: #7F8C8D;
+            margin-top: 3px;
+        }
+
+        .task-actions {
+            display: flex;
+            align-items: center;
+        }
+
+        .task-actions button {
+            background: none;
+            border: none;
+            color: #95A5A6;
+            font-size: 1.1em;
+            margin-left: 10px;
+            cursor: pointer;
+            transition: color 0.2s;
+            padding: 5px;
+        }
+
+        .task-actions .edit-btn:hover { color: var(--color-primary); }
+        .task-actions .delete-btn:hover { color: var(--color-high); }
+
+        /* Direct Manipulation: Checkbox / Completed State */
+        .task-checkbox {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border: 2px solid #BDC3C7;
+            border-radius: 4px;
+            margin-right: 15px;
+            cursor: pointer;
+            position: relative;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .task-checkbox:checked {
+            border-color: var(--color-primary);
+            background-color: var(--color-primary);
+        }
+
+        .task-checkbox:checked::after {
+            /* Visibility of System Status: Checked mark */
+            content: "\f00c"; /* Font Awesome check icon */
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            color: white;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 14px;
+        }
+
+        .task-item.completed .task-content {
+            /* Visibility of System Status: Faded style */
+            text-decoration: line-through;
+            color: #95A5A6;
+            opacity: 0.6;
+        }
+
+        .task-item.completed {
+             /* Consistency: Completed tasks shouldn't show priority */
+            border-left-color: #BDC3C7 !important;
+        }
+
+        /* ------------------- ADD TASK FORM STYLES ------------------- */
+        #addTaskScreen {
+            display: none; /* Hide by default */
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #BDC3C7;
+            border-radius: 4px;
+            box-sizing: border-box; /* Form fill-in */
+            font-size: 1em;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .form-actions button {
+            padding: 10px 20px;
+            margin-left: 10px;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .form-actions button:hover {
+            opacity: 0.8;
+        }
+
+        #saveTaskBtn {
+            background-color: var(--color-primary);
+            color: white;
+        }
+
+        #cancelTaskBtn {
+            background-color: #BDC3C7;
+            color: var(--color-text);
+        }
+
+        /* ------------------- CONFIRMATION MESSAGE (Feedback) ------------------- */
+        #feedbackMessage {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--color-low);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            opacity: 0; /* Hidden by default */
+            transition: opacity 0.3s;
+        }
+
+        #feedbackMessage.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="feedbackMessage">Task successfully saved!</div>
+
+    <section id="homeScreen">
+        <header>
+            <h1>Student To-Do List</h1>
+            <button class="add-task-btn" onclick="showAddTaskScreen()">
+                <i class="fas fa-plus" aria-label="ALT text on icon: Plus icon to add new task"></i> Add Task
+            </button>
+        </header>
+
+        <div class="task-list-section">
+            <h2>Today's Tasks</h2>
+            <div id="todayTasksList">
+                <p style="color:#7F8C8D;">No tasks due today. Time to relax!</p>
+            </div>
+        </div>
+
+        <div class="task-list-section">
+            <h2>This Week / Upcoming</h2>
+            <div id="upcomingTasksList">
+                <p style="color:#7F8C8D;">No upcoming tasks.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="addTaskScreen">
+        <header>
+            <h2>Add New Task</h2>
+        </header>
+
+        <form id="taskForm">
+            <div class="form-group">
+                <label for="taskName">Task Name *</label>
+                <input type="text" id="taskName" required placeholder="e.g., Math 101 Assignment 3">
+            </div>
+
+            <div class="form-group">
+                <label for="taskDescription">Description</label>
+                <textarea id="taskDescription" rows="3" placeholder="Brief details about the task..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="taskDueDate">Due Date *</label>
+                <input type="date" id="taskDueDate" required>
+            </div>
+
+            <div class="form-group">
+                <label for="taskPriority">Priority Level</label>
+                <select id="taskPriority">
+                    <option value="Low">Low (Green)</option>
+                    <option value="Medium">Medium (Yellow)</option>
+                    <option value="High">High (Red)</option>
+                </select>
+                <small style="display: block; margin-top: 5px; color: #7F8C8D;">
+                    <span style="color:var(--color-high);">⬤</span> High,
+                    <span style="color:var(--color-medium);">⬤</span> Medium,
+                    <span style="color:var(--color-low);">⬤</span> Low
+                </small>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" id="cancelTaskBtn" onclick="showHomeScreen()">Cancel</button>
+                <button type="submit" id="saveTaskBtn">Save Task</button>
+            </div>
+        </form>
+    </section>
+
+    </div>
+
+<script>
+    // ----------------------------------------------------
+    // STEP 3: Prototype Development - JavaScript Logic
+    // - Demonstrates main user tasks (Add, Complete, Delete)
+    // - Direct Manipulation features (Checkbox click)
+    // ----------------------------------------------------
+
+    let tasks = []; // Array to hold all task objects
+    let isEditing = false;
+    let currentEditId = null;
+
+    // Helper function to get today's date in YYYY-MM-DD format
+    function getTodayDateString() {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    // --- SCREEN MANAGEMENT (Home/Add Task Page Links) ---
+
+    function showHomeScreen() {
+        document.getElementById('homeScreen').style.display = 'block';
+        document.getElementById('addTaskScreen').style.display = 'none';
+        isEditing = false;
+        currentEditId = null;
+        document.getElementById('taskForm').reset();
+        renderTasks(); // Refresh the task list
+    }
+
+    function showAddTaskScreen(taskId = null) {
+        document.getElementById('homeScreen').style.display = 'none';
+        document.getElementById('addTaskScreen').style.display = 'block';
+
+        const saveButton = document.getElementById('saveTaskBtn');
+        const formTitle = document.querySelector('#addTaskScreen header h2');
+        const form = document.getElementById('taskForm');
+        form.reset();
+
+        if (taskId !== null) {
+            isEditing = true;
+            currentEditId = taskId;
+            formTitle.textContent = "Edit Task";
+            saveButton.textContent = "Update Task";
+
+            // Load existing task data into the form
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                document.getElementById('taskName').value = task.name;
+                document.getElementById('taskDescription').value = task.description;
+                document.getElementById('taskDueDate').value = task.dueDate;
+                document.getElementById('taskPriority').value = task.priority;
+            }
+        } else {
+            isEditing = false;
+            currentEditId = null;
+            formTitle.textContent = "Add New Task";
+            saveButton.textContent = "Save Task";
+        }
+    }
+
+    // --- TASK RENDERING ---
+
+    function renderTasks() {
+        const todayList = document.getElementById('todayTasksList');
+        const upcomingList = document.getElementById('upcomingTasksList');
+        const todayDate = getTodayDateString();
+
+        todayList.innerHTML = '';
+        upcomingList.innerHTML = '';
+
+        // Sort: Incomplete tasks first, then by High > Medium > Low priority
+        const sortedTasks = [...tasks].sort((a, b) => {
+            // Sort by completion status (incomplete first)
+            if (a.completed !== b.completed) {
+                return a.completed ? 1 : -1;
+            }
+
+            // Priority order
+            const priorityOrder = { 'High': 3, 'Medium': 2, 'Low': 1 };
+            return priorityOrder[b.priority] - priorityOrder[a.priority];
+        });
+
+        let todayCount = 0;
+        let upcomingCount = 0;
+
+        sortedTasks.forEach(task => {
+            const taskElement = document.createElement('div');
+            taskElement.className = `task-item ${task.completed ? 'completed' : ''}`;
+            taskElement.setAttribute('data-priority', task.priority);
+            taskElement.setAttribute('draggable', 'true'); // Simulate drag + drop
+
+            const dueText = task.dueDate === todayDate ? 'Due Today' : `Due: ${task.dueDate}`;
+            
+            taskElement.innerHTML = `
+                <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''}
+                       onclick="toggleCompleted(${task.id})"
+                       aria-label="Mark task ${task.name} as complete or incomplete">
+
+                <div class="task-content">
+                    <strong>${task.name}</strong>
+                    <small>${dueText}</small>
+                </div>
+
+                <div class="task-actions">
+                    <button class="edit-btn" onclick="showAddTaskScreen(${task.id})" aria-label="Edit task">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="delete-btn" onclick="deleteTask(${task.id})" aria-label="Delete task">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            `;
+
+            if (task.dueDate === todayDate) {
+                todayList.appendChild(taskElement);
+                todayCount++;
+            } else {
+                upcomingList.appendChild(taskElement);
+                upcomingCount++;
+            }
+        });
+
+        // Handle empty states (Recognition Over Recall)
+        if (todayCount === 0) {
+            todayList.innerHTML = '<p style="color:#7F8C8D;">No tasks due today. Time to relax!</p>';
+        }
+        if (upcomingCount === 0) {
+            upcomingList.innerHTML = '<p style="color:#7F8C8D;">No upcoming tasks.</p>';
+        }
+
+        // Add dummy drag/drop handlers for simulation (Step 3: Direct Manipulation)
+        document.querySelectorAll('.task-item').forEach(item => {
+            item.addEventListener('dragstart', (e) => {
+                // Feedback: Drag + drop (just animated arrows or icons) - visual feedback provided by browser default
+                console.log('Drag start simulated for ' + e.target.querySelector('strong').textContent);
+            });
+        });
+    }
+
+    // --- TASK ACTIONS (Add, Complete, Delete, Edit) ---
+
+    // Handler for Save/Update Task button (Form fill-in)
+    document.getElementById('taskForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const name = document.getElementById('taskName').value.trim();
+        const description = document.getElementById('taskDescription').value.trim();
+        const dueDate = document.getElementById('taskDueDate').value;
+        const priority = document.getElementById('taskPriority').value;
+
+        // Error Prevention: Required fields check is handled by 'required' attribute, but a final check is good.
+        if (!name || !dueDate) {
+            alert("Please fill in the Task Name and Due Date.");
+            return;
+        }
+
+        if (isEditing) {
+            // Edit existing task
+            const index = tasks.findIndex(t => t.id === currentEditId);
+            if (index !== -1) {
+                tasks[index].name = name;
+                tasks[index].description = description;
+                tasks[index].dueDate = dueDate;
+                tasks[index].priority = priority;
+                showFeedback('Task updated successfully!');
+            }
+        } else {
+            // Add new task
+            const newTask = {
+                id: Date.now(), // Simple unique ID
+                name: name,
+                description: description,
+                dueDate: dueDate,
+                priority: priority,
+                completed: false
+            };
+            tasks.push(newTask);
+            showFeedback('Task successfully added!');
+        }
+
+        showHomeScreen();
+    });
+
+    // Direct Manipulation: Click checkbox -> go to "Completed State"
+    function toggleCompleted(taskId) {
+        const taskIndex = tasks.findIndex(t => t.id === taskId);
+        if (taskIndex !== -1) {
+            tasks[taskIndex].completed = !tasks[taskIndex].completed;
+            showFeedback(tasks[taskIndex].completed ? 'Task marked complete!' : 'Task marked incomplete.');
+            renderTasks();
+        }
+    }
+
+    // Error Prevention: Warning before deleting a task
+    function deleteTask(taskId) {
+        if (confirm('Are you sure you want to delete this task? This action cannot be undone.')) {
+            tasks = tasks.filter(t => t.id !== taskId);
+            showFeedback('Task deleted.');
+            renderTasks();
+        }
+    }
+
+    // Feedback: Confirmation message
+    function showFeedback(message) {
+        const feedback = document.getElementById('feedbackMessage');
+        feedback.textContent = message;
+        feedback.classList.add('show');
+        setTimeout(() => {
+            feedback.classList.remove('show');
+        }, 2000);
+    }
+
+    // --- INITIAL DATA & LOAD ---
+
+    // Pre-populate with sample data for demonstration (Simulating Persona Scenarios)
+    tasks.push({ id: 101, name: 'Math Assignment 1', description: 'Chapter 3 problems', dueDate: getTodayDateString(), priority: 'High', completed: false }); // Scenario 1: Aisha's task
+    tasks.push({ id: 102, name: 'Research Project Draft', description: 'Complete Intro & Methods sections', dueDate: '2025-12-05', priority: 'Medium', completed: false }); // Scenario 2: Omar's task
+    tasks.push({ id: 103, name: 'Read HCI Chapter 4', description: 'Notes on cognitive models', dueDate: '2025-12-03', priority: 'Low', completed: true });
+    tasks.push({ id: 104, name: 'Study for Finals', description: 'Review all notes for final exam', dueDate: '2025-12-15', priority: 'High', completed: false });
+
+    // Initial load
+    window.onload = () => {
+        showHomeScreen();
+        // Ensure the date picker in the form defaults to a useful day
+        document.getElementById('taskDueDate').value = getTodayDateString();
+    };
+</script>
+
+</body>
+</html>
